@@ -104,7 +104,7 @@ function SearchPage() {
                 <span className="vz-dp-ring shrink-0"><ChatAvatar username={p.username} avatarUrl={p.avatar_url} className="h-11 w-11 border-background" /></span>
                 <span className="min-w-0 flex-1"><span className="flex items-center gap-1 truncate text-sm font-bold"><span className="truncate">{p.display_name}</span>{p.is_verified && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-cyan" />}</span><span className="block truncate text-xs text-muted-foreground">@{p.username}</span></span>
               </Link>
-              {p.id !== session?.user.id && <VibeWithButton username={p.username} className="h-8 max-w-28 shrink-0 flex-none rounded-full px-3 text-xs" />}
+              {p.id !== session?.user.id && <VibeWithButton username={p.username} className="h-8 shrink-0 flex-none px-3 py-0 text-xs" />}
             </div>
           ))}</section>}
           {!!d?.reels.length && <section className="pt-4"><h2 className="mb-3 text-sm font-semibold">{t("profile.reels")}</h2><div className="grid grid-cols-3 gap-1">{d.reels.map(r => (

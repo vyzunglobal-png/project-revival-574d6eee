@@ -353,7 +353,7 @@ function toPin(row: PinRow, person?: { username: string | null; avatar_url: stri
 
 /** Finds the live pin shared by @username, or null when they have none. */
 export async function findPinByUsername(username: string): Promise<CampusPin | null> {
-  const { data: person } = await supabase.from("profiles").select("id,username,avatar_url").ilike("username", username.replace(/[%_]/g, "")).maybeSingle();
+  const { data: person } = await supabase.from("profiles").select("id,username,avatar_url").ilike("username", username.replace(/[\\%_]/g, "\\$&")).maybeSingle();
   if (!person) return null;
   const { data } = await supabase.from("campus_pins").select(PIN_FIELDS).eq("user_id", person.id).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
   return data ? toPin(data, person) : null;

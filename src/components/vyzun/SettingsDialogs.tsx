@@ -1,12 +1,6 @@
-import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ActionDialog } from "./ActionDialog";
-import { supabase } from "@/integrations/supabase/client";
-import { myBlocksKey, myRestrictionsKey } from "@/lib/safety-actions";
 
-const field = "h-10 w-full rounded-xl border border-border bg-transparent px-3 text-sm outline-hidden focus:border-cyan/60";
 const DARK = "vz-dark-scope";
 
 /** "Are you sure?" step with a busy state for Log out, Reset and similar actions. */
@@ -17,48 +11,6 @@ export function ConfirmDialog({ title, body, confirmLabel, busyLabel, danger, bu
         <Button variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
         <Button variant={danger ? "destructive" : "default"} disabled={busy} onClick={onConfirm}>{busy ? busyLabel : confirmLabel}</Button>
       </div>
-    </ActionDialog>
-  );
-}
-
-const KIND_LABEL: Record<string, string> = { block: "Blocked", mute: "Muted", restrict: "Restricted" };
-
-/** Everyone I blocked, muted or restricted, with a way to undo each one. */
-export function BlockedAccountsDialog({ open, userId, onClose }: { open: boolean; userId: string | undefined; onClose: () => void }) {
-  const cache = useQueryClient();
-  const key = ["restricted-accounts", userId] as const;
-  const list = useQuery({
-    queryKey: key, enabled: open && !!userId, staleTime: 0,
-    queryFn: async () => {
-      const { data, error } = await supabase.from("user_restrictions").select("id,target_id,kind").eq("user_id", userId ?? "").order("created_at", { ascending: false }).limit(200);
-      if (error) throw error;
-      const ids = [...new Set((data ?? []).map(row => row.target_id))];
-      const { data: people } = ids.length ? await supabase.from("profiles").select("id,username").in("id", ids) : { data: [] };
-      const names = new Map((people ?? []).map(person => [person.id, person.username]));
-      return (data ?? []).map(row => ({ id: row.id, kind: row.kind, username: names.get(row.target_id) ?? null }));
-    },
-  });
-  async function undo(id: string) {
-    const { error } = await supabase.from("user_restrictions").delete().eq("id", id);
-    if (error) { toast.error("That couldn't be undone. Try again."); return; }
-    toast.success("Removed.");
-    void cache.invalidateQueries({ queryKey: key });
-    void cache.invalidateQueries({ queryKey: myBlocksKey(userId) });
-    void cache.invalidateQueries({ queryKey: myRestrictionsKey(userId) });
-    void cache.invalidateQueries({ queryKey: ["direct-chats", userId] });
-  }
-  return (
-    <ActionDialog title={open ? "Blocked & muted accounts" : null} description="Nobody is told when you block, mute or restrict them." onClose={onClose} className={DARK}>
-      {!userId && <p className="text-sm text-muted-foreground">Sign in to block or mute people.</p>}
-      {list.isLoading && <p role="status" className="text-sm text-muted-foreground">Loading…</p>}
-      {list.isError && <Button variant="outline" onClick={() => void list.refetch()}>Couldn't load · Retry</Button>}
-      {list.isSuccess && list.data.length === 0 && <p className="text-sm text-muted-foreground">You haven't blocked, muted or restricted anyone.</p>}
-      <ul className="grid gap-2">{list.data?.map(row => (
-        <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border px-3 py-2">
-          <span className="min-w-0"><span className="block truncate text-sm font-semibold">{row.username ? `@${row.username}` : "Account"}</span><span className="block text-[11px] text-muted-foreground">{KIND_LABEL[row.kind] ?? row.kind}</span></span>
-          <Button size="sm" variant="outline" onClick={() => void undo(row.id)}>Undo</Button>
-        </li>
-      ))}</ul>
     </ActionDialog>
   );
 }

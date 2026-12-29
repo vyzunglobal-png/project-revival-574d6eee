@@ -2670,6 +2670,7 @@ export type Database = {
           media_path: string | null
           moderation_state: string
           public_author_id: string | null
+          show_on_profile: boolean
           video_url: string | null
         }
         ComputedFields: never
@@ -2684,6 +2685,7 @@ export type Database = {
           media_path?: string | null
           moderation_state?: string
           public_author_id?: never
+          show_on_profile?: boolean
           video_url?: string | null
         }
         Update: {
@@ -2697,6 +2699,7 @@ export type Database = {
           media_path?: string | null
           moderation_state?: string
           public_author_id?: never
+          show_on_profile?: boolean
           video_url?: string | null
         }
         Relationships: [

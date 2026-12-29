@@ -726,10 +726,11 @@
 
 .rv-avatar { padding: 2px; border-radius: 30%; background: var(--rv-ring); box-shadow: 0 0 16px -3px var(--rv-cyan), 0 0 22px -8px var(--rv-magenta); }
 .rv-avatar-inner { display: grid; width: 100%; height: 100%; place-items: center; overflow: hidden; border-radius: 28%; background: var(--rv-bg); }
-.rv-vibe { color: oklch(0.99 0 0); background: linear-gradient(100deg, var(--rv-blue), var(--rv-violet) 55%, var(--rv-magenta)); box-shadow: 0 0 18px -3px color-mix(in oklab, var(--rv-magenta) 75%, transparent), inset 0 1px 0 oklch(1 0 0 / 30%); transition: filter 160ms ease, transform 160ms ease; }
-.rv-vibe[aria-pressed="true"] { background-image: var(--gradient-vyzun); color: var(--primary-foreground); box-shadow: var(--glow-cyan), var(--glow-neon); }
-.rv-vibe:hover { filter: brightness(1.12); }
-.rv-vibe:active { transform: scale(0.95); }
+/* Vibe With: colour stays inside the button (no outer glow); "Vibing" is a flat white surface. */
+.rv-vibe { color: oklch(0.99 0 0); background: linear-gradient(100deg, var(--rv-blue, var(--vz-cyan)), var(--rv-violet, var(--vz-violet)) 55%, var(--rv-magenta, var(--vz-magenta))); box-shadow: none; transition: transform 120ms ease; }
+.rv-vibe[aria-pressed="true"] { background: oklch(0.98 0 0); color: oklch(0.2 0.02 285); box-shadow: none; }
+.rv-vibe:active { transform: scale(0.96); }
+.vz-vibing { background: color-mix(in oklab, var(--foreground) 9%, transparent); border: 1px solid var(--border); color: var(--foreground); box-shadow: none; }
 .rv-text { text-shadow: 0 2px 8px var(--rv-shadow); overflow-wrap: anywhere; }
 .rv-hashtag { color: var(--rv-cyan); }
 .theme-light .rv-hashtag { color: var(--rv-cyan); }
@@ -915,7 +916,6 @@ body:has(.studio-shell) nav[aria-label="Primary"], body:has(.vz-chat-thread) nav
 .vz-crop-host .reactEasyCrop_Image { will-change: transform; }
 /* Utility blur is also disabled on feeds, sticky headers and scrolling sheets. */
 [class*="backdrop-blur"] { backdrop-filter: none; }
-.rv-vibe[aria-pressed="true"] { background-image: var(--gradient-vyzun); color: var(--primary-foreground); box-shadow: var(--glow-cyan), var(--glow-neon); }
 .rv-vinyl-spin { animation: rv-vinyl-spin 5s linear infinite; will-change: transform; }
 @keyframes rv-vinyl-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .vz-pop, .rv-pill:active, .rv-pill[aria-pressed="true"], .rv-vinyl-spin { animation: none; } }

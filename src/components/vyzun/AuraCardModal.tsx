@@ -69,7 +69,7 @@ export function AuraCardModal({
     try {
       const safe = await moderation({ data: { body: answer } });
       if (!safe.allowed) { setNotice("Please keep it kind."); return; }
-      const { error } = await supabase.from("vibe_feed").insert({ author_id: session.user.id, body: `Campus Mood · ${live.prompt} — ${answer}`, is_anonymous: true, moderation_state: "clean" });
+      const { error } = await supabase.from("vibe_feed").insert({ author_id: session.user.id, body: `Campus Mood · ${live.prompt} — ${answer}`, is_anonymous: true, show_on_profile: false, moderation_state: "clean" });
       if (error) { setNotice("Your answer couldn't be posted."); return; }
       onShared(); setMood(""); setNotice("Answer posted anonymously · 🔥 streak kept alive!");
     } catch { setNotice("Safety checks are unavailable. Try again."); } finally { setMoodBusy(false); }

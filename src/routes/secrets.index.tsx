@@ -28,8 +28,11 @@ import { uploadWithProgress } from "@/lib/upload";
 import { PostVideo } from "@/components/vyzun/PostVideo";
 import { readableVideoDuration } from "@/lib/video-compatibility";
 import { compressImage } from "@/lib/image-compress";
+import { showsOnProfile } from "@/lib/post-crop";
+import { Switch } from "@/components/ui/switch";
 import { canSubmitPost, mediaMarker, publishErrorMessage, type PublishStage } from "@/lib/vibe-publish";
 
+const PostImageEditor = lazy(() => import("@/components/vyzun/PostImageEditor"));
 const CampusRadar = lazy(() => import("@/components/vyzun/CampusRadar").then(m => ({ default: m.CampusRadar })));
 
 export const Route = createFileRoute("/secrets/")({
@@ -101,6 +104,10 @@ function SecretsPage() {
   /** Set when the last publish attempt failed; the composer keeps its content so Retry can resend it. */
   const [canRetry, setCanRetry] = useState(false);
   const [preparing, setPreparing] = useState(false);
+  /** The photo waiting in the crop editor, and whether a public post should appear on the author's profile. */
+  const [editing, setEditing] = useState<File | null>(null);
+  const [profileWanted, setProfileWanted] = useState(true);
+  const showOnProfile = showsOnProfile(anon, profileWanted);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => () => {
@@ -142,11 +149,16 @@ function SecretsPage() {
       setImage({ blob: file, previewUrl: URL.createObjectURL(file) });
       return;
     }
-    // Photos are resized and compressed on the device first, so large camera photos upload quickly and reliably.
+    const mime = (file.type || "").split(";")[0]?.trim().toLowerCase() ?? "";
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) { setMediaError("Only JPEG, PNG, or WebP images are supported."); return; }
+    // Photos open in the crop editor first; its result is resized and compressed on the device before upload.
+    setEditing(file);
+  }
+
+  async function applyEditedPhoto(file: File) {
+    setEditing(null);
     setPreparing(true);
     try {
-      const mime = (file.type || "").split(";")[0]?.trim().toLowerCase() ?? "";
-      if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) { setMediaError("Only JPEG, PNG, or WebP images are supported."); return; }
       const ready = await compressImage(file);
       const problem = validateImageFile(ready);
       if (problem) { setMediaError(problem); return; }
@@ -197,7 +209,7 @@ function SecretsPage() {
       const marker = uploadedPath ? mediaMarker(uploadedBucket, uploadedPath) : null;
       const { data: saved, error } = await supabase
         .from("vibe_feed")
-        .insert({ id, author_id: session.user.id, body, image_url: video ? null : marker, video_url: video ? marker : null, media_path: uploadedPath, media_bucket: uploadedPath ? uploadedBucket : null, is_anonymous: anon, moderation_state: "clean" })
+        .insert({ id, author_id: session.user.id, body, image_url: video ? null : marker, video_url: video ? marker : null, media_path: uploadedPath, media_bucket: uploadedPath ? uploadedBucket : null, is_anonymous: anon, show_on_profile: showOnProfile, moderation_state: "clean" })
         .select("id")
         .single();
       if (error || !saved) {
@@ -368,9 +380,18 @@ function SecretsPage() {
                 onChange={(e) => pickImage(e.target.files?.[0])}
               />
 
+              <label className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-glass-border px-3 py-2.5">
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">Show on my profile</span>
+                  <span className="block text-[11px] text-muted-foreground">{anon ? "Anonymous posts never appear on your profile." : showOnProfile ? "This post will be in your profile's Posts." : "Only in the Vibe Feed, not on your profile."}</span>
+                </span>
+                <Switch aria-label="Show on my profile" checked={showOnProfile} disabled={anon} onCheckedChange={setProfileWanted} />
+              </label>
+
               <div className={cn("flex min-w-0 items-center gap-2", creating ? "sticky bottom-0 mt-auto bg-background pt-4" : "mt-2")}>
                 <button
-                  onClick={() => setAnon((a) => !a)}
+                  onClick={() => { setAnon((a) => !a); setProfileWanted(true); }}
+                  aria-pressed={anon}
                   className={cn(
                     "min-w-0 truncate rounded-full border border-glass-border px-3 py-1.5 text-xs tap active:tap-active",
                     anon && "bg-gradient-vyzun text-primary-foreground",
@@ -397,6 +418,7 @@ function SecretsPage() {
             </div>
 
 
+            {editing && <Suspense fallback={null}><PostImageEditor file={editing} onCancel={() => { setEditing(null); if (fileRef.current) fileRef.current.value = ""; }} onApply={file => void applyEditedPhoto(file)} /></Suspense>}
             <ErrorBoundary label="The Vibe Feed"><div ref={feedRoot} className="mt-4 space-y-3">
               {vibeFeedQuery.isLoading && <p role="status">Loading posts…</p>}
               {sharedPostId && sharedPost.isSuccess && !sharedPost.data && <p role="status" className="text-sm text-muted-foreground">The shared post is no longer available.</p>}

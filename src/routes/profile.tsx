@@ -175,7 +175,7 @@ function ProfilePage() {
           ) : (
             <>
               {!isBlocked && <VibeWithButton username={viewedHandle} />}
-              <Button variant="outline" className="flex min-w-0 flex-1" onClick={() => void navigate({ to: "/messages", search: { to: viewedHandle } })}>
+              <Button variant="outline" className="flex min-w-0 flex-1 rounded-full px-2.5 text-[13px]" onClick={() => void navigate({ to: "/messages", search: { to: viewedHandle } })}>
                 <MessageCircle className="h-4 w-4 shrink-0" />
                 <span className="truncate">{tr("profile.message")}</span>
               </Button>

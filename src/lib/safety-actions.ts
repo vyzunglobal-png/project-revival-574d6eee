@@ -49,7 +49,7 @@ export function useBlockActions(userId?: string) {
     if (blocked) next.add(targetId); else next.delete(targetId);
     cache.setQueryData(key, next); // optimistic
     const { error } = blocked
-      ? await supabase.from("user_restrictions").upsert({ user_id: userId, target_id: targetId, kind: "block" }, { onConflict: "user_id,target_id,kind" })
+      ? await supabase.from("user_restrictions").upsert({ user_id: userId, target_id: targetId, kind: "block" }, { onConflict: "user_id,target_id,kind", ignoreDuplicates: true })
       : await supabase.from("user_restrictions").delete().eq("user_id", userId).eq("target_id", targetId).eq("kind", "block");
     if (error) { cache.setQueryData(key, before); return "That didn't save. Try again."; }
     if (blocked) {

@@ -9,7 +9,7 @@ const warmedVideoUrls = new Set<string>();
 /** Predictive prefetch of a user profile on pointer down so navigation feels 0ms. */
 export function prefetchProfile(queryClient: QueryClient, username?: string | null): void {
   if (!username) return;
-  const clean = username.replace(/[%_]/g, "");
+  const clean = username.replace(/[\\%_]/g, "\\$&");
   if (!clean) return;
   void queryClient.prefetchQuery({
     queryKey: publicProfileKey(clean),

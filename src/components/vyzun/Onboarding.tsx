@@ -1,8 +1,7 @@
 import { toast } from "sonner";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Check, Globe, Mail, Moon, Search, Shield, Sun, User } from "lucide-react";
-import { SignInButton, SignUpButton } from "@lovable.dev/lovable-auth-js";
+import { Check, Globe, Mail, Moon, Search, Sun, User } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { LANGUAGES, useT, useVyzun, type ThemeName } from "@/lib/vyzun-store";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,6 +25,7 @@ export function Onboarding() {
   const { session } = useVyzunSession();
   const userId = session?.user.id;
   const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
   // Every sign-in problem also shows as a friendly toast so it is never missed below the fold.
   useEffect(() => { if (authError) toast.error(authError); }, [authError]);
@@ -38,6 +38,18 @@ export function Onboarding() {
   function pickTheme(theme: ThemeName) {
     update({ theme });
     setStep("language");
+  }
+
+  /** Google and email both finish on the secure sign-in page; this screen only picks the method and the address. */
+  function startSignIn(method: "google" | "email") {
+    const address = email.trim().toLowerCase();
+    if (method === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) { setAuthError("Enter a valid email address."); return; }
+    setAuthError(null);
+    setBusy(true);
+    void lovable.auth.signIn({ callbackURL: "/?welcome=1", errorCallbackURL: "/", loginMethod: method, locale: state.language, ...(method === "email" ? { loginHint: address } : {}) })
+      .then(result => { if (!result?.error) { void router.invalidate(); return; } if (result.error.name !== "AbortError") setAuthError(result.error.message || "Sign-in didn't complete. Please try again."); })
+      .catch(() => setAuthError("Sign-in couldn't connect. Please try again."))
+      .finally(() => setBusy(false));
   }
 
   function continueAsGuest() {
@@ -183,39 +195,44 @@ export function Onboarding() {
               Sign in later if you prefer — guest mode works fully on this device.
             </p>
             <div className="mt-6 space-y-3">
-              <SignInButton
-                client={lovable.auth}
-                callbackURL="/?welcome=1"
-                errorCallbackURL="/"
-                locale={state.language}
-                onSignedIn={() => { void router.invalidate(); }}
-                onError={(error) => setAuthError(error.message || "Sign-in didn't complete. Please try again.")}
+              <button
+                type="button"
+                onClick={() => startSignIn("google")}
+                aria-busy={busy}
+                className="glass-card flex w-full items-center gap-3 px-5 py-4 text-left tap active:tap-active"
               >
-                <button type="button" className="glass-card flex w-full items-center gap-3 px-5 py-4 text-left tap active:tap-active">
-                  <Shield className="h-5 w-5 shrink-0 text-cyan" />
-                  <span className="min-w-0">
-                    <span className="block font-medium">Sign in</span>
-                    <span className="text-xs text-muted-foreground">Google, email code or password · {t("onboarding.secure")}</span>
-                  </span>
-                </button>
-              </SignInButton>
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+                <span className="min-w-0">
+                  <span className="block font-medium">{t("onboarding.google")}</span>
+                  <span className="text-xs text-muted-foreground">{t("onboarding.secure")}</span>
+                </span>
+              </button>
 
-              <SignUpButton
-                client={lovable.auth}
-                callbackURL="/?welcome=1"
-                errorCallbackURL="/"
-                locale={state.language}
-                onSignedIn={() => { void router.invalidate(); }}
-                onError={(error) => setAuthError(error.message || "Sign-up didn't complete. Please try again.")}
+              <form
+                onSubmit={(e) => { e.preventDefault(); startSignIn("email"); }}
+                className="glass-card space-y-3 px-5 py-4"
               >
-                <button type="button" className="glass-card flex w-full items-center gap-3 px-5 py-4 text-left tap active:tap-active">
-                  <Mail className="h-5 w-5 shrink-0 text-magenta" />
-                  <span className="min-w-0">
-                    <span className="block font-medium">Create account</span>
-                    <span className="text-xs text-muted-foreground">New here? Join with your email or Google</span>
-                  </span>
+                <span className="flex items-center gap-3 text-sm font-medium">
+                  <Mail className="h-5 w-5 text-magenta" /> Continue with Email
+                </span>
+                <input
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  aria-label="Email address"
+                  className="w-full rounded-xl border border-glass-border bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
+                />
+                <button
+                  type="submit"
+                  disabled={!email.trim()}
+                  className="w-full rounded-xl border border-glass-border py-2.5 text-sm font-semibold tap active:tap-active disabled:opacity-60"
+                >
+                  Continue
                 </button>
-              </SignUpButton>
+                <p className="text-xs text-muted-foreground">New or returning — your password or one-time code is entered on the secure sign-in page.</p>
+              </form>
 
               {authError && (
                 <p role="alert" className="text-xs text-destructive">

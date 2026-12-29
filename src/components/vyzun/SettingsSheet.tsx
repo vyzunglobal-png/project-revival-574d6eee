@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Camera } from "lucide-react";
+import { ArrowLeft, Camera, Bookmark, BellOff, EyeOff, Flag } from "lucide-react";
 import { localAvatar } from "@/lib/avatar";
 import { useAvatarUpload } from "@/hooks/use-avatar-upload";
 import { AvatarCropper } from "./AvatarCropper";
@@ -58,7 +58,8 @@ import { SUPPORT_EMAIL, SUPPORT_BACKUP_EMAIL, inviteLink, supportMailto } from "
 import { openSupport } from "@/lib/support";
 import { toast } from "sonner";
 import { haptic, uiSound } from "@/lib/feedback";
-import { BlockedAccountsDialog, ConfirmDialog, GuidelinesDialog } from "./SettingsDialogs";
+import { ConfirmDialog, GuidelinesDialog } from "./SettingsDialogs";
+import { SettingsListDialog, type SettingsList } from "./SettingsLists";
 import { lovable } from "@/integrations/lovable-client";
 
 type Props = {
@@ -242,7 +243,8 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
   const [deleting, setDeleting] = useState(false);
   const navigate = useNavigate();
   const setNotice = (message: string) => { toast(message, { id: "settings-notice" }); };
-  const [dialog, setDialog] = useState<null | "blocked" | "guidelines" | "logout" | "reset">(null);
+  const [dialog, setDialog] = useState<null | "guidelines" | "logout" | "reset">(null);
+  const [list, setList] = useState<SettingsList | null>(null);
   const [working, setWorking] = useState(false);
   const [draft, setDraft] = useState({
     displayName: state.profile.displayName,
@@ -624,12 +626,11 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
                 />
               }
             />
-            <Row
-              icon={<Ban className="h-4 w-4 text-destructive" />}
-              label="Blocked & muted accounts"
-              hint="See and undo blocks, mutes and restrictions"
-              onClick={() => setDialog("blocked")}
-            />
+            <Row icon={<Bookmark className="h-4 w-4 text-cyan" />} label="Saved posts" hint="Open or unsave posts you kept" onClick={() => setList("saved")} />
+            <Row icon={<Ban className="h-4 w-4 text-destructive" />} label="Blocked accounts" hint="See and unblock people" onClick={() => setList("block")} />
+            <Row icon={<BellOff className="h-4 w-4 text-violet" />} label="Muted accounts" hint="See and unmute people" onClick={() => setList("mute")} />
+            <Row icon={<EyeOff className="h-4 w-4 text-magenta" />} label="Restricted accounts" hint="See and unrestrict people" onClick={() => setList("restrict")} />
+            <Row icon={<Flag className="h-4 w-4 text-gold" />} label="Reported history" hint="Reports you sent and their status" onClick={() => setList("reports")} />
             <Row
               icon={<Download className="h-4 w-4 text-cyan" />}
               label={t("settings.downloadData")}
@@ -961,7 +962,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
     </div>
     <ConfirmDialog title={dialog === "logout" ? "Log out of VYZUN?" : null} body="You'll need to sign in again to see your chats, secrets and Reels." confirmLabel="Log out" busyLabel="Logging out…" busy={working} onConfirm={() => void logOut()} onClose={() => setDialog(null)} />
     <ConfirmDialog title={dialog === "reset" ? "Reset this device?" : null} body="This clears everything VYZUN saved on this device (theme, language, guest profile and scans) and restarts the welcome steps. Your account is not deleted." confirmLabel="Reset device" busyLabel="Resetting…" danger busy={working} onConfirm={resetDevice} onClose={() => setDialog(null)} />
-    <BlockedAccountsDialog open={dialog === "blocked"} userId={session?.user.id} onClose={() => setDialog(null)} />
+    <SettingsListDialog kind={list} userId={session?.user.id} onClose={() => setList(null)} onLeave={() => { setList(null); onClose(); }} />
     <GuidelinesDialog open={dialog === "guidelines"} onClose={() => setDialog(null)} onReport={() => { setDialog(null); openSupport("Report a problem"); }} />
     </>
   );

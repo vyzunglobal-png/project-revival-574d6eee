@@ -12,7 +12,7 @@ export function usePublicProfile(username?: string) {
     enabled: !!username,
     staleTime: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select(PROFILE_FIELDS).ilike("username", (username ?? "").replace(/[%_]/g, "")).maybeSingle();
+      const { data, error } = await supabase.from("profiles").select(PROFILE_FIELDS).ilike("username", (username ?? "").replace(/[\\%_]/g, "\\$&")).maybeSingle();
       if (error) throw error;
       return (data as VyzunProfile | null) ?? null;
     },
