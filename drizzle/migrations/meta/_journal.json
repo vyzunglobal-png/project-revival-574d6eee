@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798539149440,
+      "tag": "0000_vyzun_core_creator_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798539179191,
+      "tag": "0001_vyzun_live_features_through_entitlements",
+      "breakpoints": true
+    }
+  ]
+}
