@@ -209,6 +209,7 @@ export function Onboarding() {
               </button>
 
               <form
+                noValidate
                 onSubmit={(e) => { e.preventDefault(); startSignIn("email"); }}
                 className="glass-card space-y-3 px-5 py-4"
               >

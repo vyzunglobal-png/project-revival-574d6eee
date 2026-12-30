@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useHydrated } from "@tanstack/react-router";
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import { AvatarCropper } from "@/components/vyzun/AvatarCropper";
 import { useAvatarUpload } from "@/hooks/use-avatar-upload";
@@ -87,7 +87,9 @@ function ProfilePage() {
   const myHandle = cloud?.username ?? p.username;
   const isSelf = !u || u.toLowerCase() === myHandle.toLowerCase();
   const other = usePublicProfile(isSelf ? undefined : u);
-  const viewed = isSelf ? cloud : (other.data ?? null);
+  // A profile remembered on this device is shown only after the page has loaded, so it matches what the server sent.
+  const hydrated = useHydrated();
+  const viewed = isSelf ? cloud : hydrated ? (other.data ?? null) : null;
   const viewedName = viewed?.display_name || (isSelf ? p.displayName : (u ?? p.username));
   const viewedHandle = viewed?.username ?? (isSelf ? myHandle : (u ?? p.username));
   const viewedBio = viewed?.bio ?? (isSelf ? p.bio : "");
